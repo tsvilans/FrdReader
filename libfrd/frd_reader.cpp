@@ -1,4 +1,6 @@
 #include "frd_reader.h"
+#include <algorithm>
+#include <memory>
 #include <stdexcept>
 
 int frd_reader::get_line(char* ptr, char* end) {
@@ -47,16 +49,16 @@ void frd_reader::read(const char* frd_path) {
     long length = stream.tellg();
     stream.seekg(0, std::ios::beg);
 
-    char* buffer = new char[length];
+    std::unique_ptr<char[]> buffer(new char[length]);
 
     // Read results file
-    stream.read(buffer, length);
+    stream.read(buffer.get(), length);
 
     // Close file
     stream.close();
 
     // Setup buffer parsing
-    char* ptr = buffer;
+    char* ptr = buffer.get();
     mEnd = ptr + length * sizeof(char);
     bool kill = false;
 
@@ -202,14 +204,34 @@ void frd_reader::read(const char* frd_path) {
             switch (format) {
                 case(1):
                     for (int i = 0; i < nNodes; ++i) {
-                        int nodeId = std::stoi(std::string(ptr + 3, 10));
-
-                        for (int j = 0; j < numComponents; ++j) {
-                            values[j][nodeId] = std::stof(std::string(ptr + 13 + 12 * j, 12));
-                        }
-
-                        line_length = get_line(ptr, mEnd);
-                        ptr += line_length;
+                        int nodeId = 0;
+                        int component = 0;
+                        const char* record = " -1";
+                        // ASCII nodal values can continue on -2 records with a blank node ID.
+                        do {
+                            line_length = get_line(ptr, mEnd);
+                            int record_length = line_length;
+                            while (record_length > 0 &&
+                                   (ptr[record_length - 1] == '\n' || ptr[record_length - 1] == '\r')) {
+                                --record_length;
+                            }
+                            if (record_length < 13 || std::strncmp(ptr, record, 3) != 0) {
+                                throw std::runtime_error(std::string("Expected FRD nodal result record") + record);
+                            }
+                            if (component == 0) {
+                                nodeId = std::stoi(std::string(ptr + 3, 10));
+                            }
+                            int count = std::min(numComponents - component, (record_length - 13) / 12);
+                            if (count == 0 && component < numComponents) {
+                                throw std::runtime_error("Missing values in FRD nodal result record");
+                            }
+                            for (int column = 0; column < count; ++column, ++component) {
+                                values[component][nodeId] =
+                                    std::stof(std::string(ptr + 13 + 12 * column, 12));
+                            }
+                            ptr += line_length;
+                            record = " -2";
+                        } while (component < numComponents);
                     }
                     break;
                 default:
@@ -233,8 +255,6 @@ void frd_reader::read(const char* frd_path) {
             break;
         }
     }
-
-    delete[] buffer;
 
     std::cout << "Done." << std::endl;
 }

@@ -7,7 +7,7 @@ import unittest
 from pyfrd import FrdReader
 
 
-def make_frd(path, binary, modal_only=False, include_modes=True):
+def make_frd(path, binary, modal_only=False, include_modes=True, include_ascii_sdvs=False):
     """Small CalculiX-style mesh with sparse node IDs and two eigenmodes."""
     ids = [3, 7, 11, 19]
     fmt = 2 if binary else 1
@@ -33,7 +33,7 @@ def make_frd(path, binary, modal_only=False, include_modes=True):
             line(" -3")
 
         blocks = [] if modal_only else [(1, 0, 1.0, "DISP", ["D1", "D2", "D3"])]
-        if binary and not modal_only:
+        if (binary or include_ascii_sdvs) and not modal_only:
             blocks.append((1, 0, 1.0, "SDV", [f"SDV{i}" for i in range(1, 21)]))
         modes = [(2, 1, 43.72906546), (3, 2, 47.88321163)] if include_modes else []
         for step, mode, frequency in modes:
@@ -59,13 +59,39 @@ def make_frd(path, binary, modal_only=False, include_modes=True):
                 if binary:
                     stream.write(struct.pack("<i" + "f" * len(values), nid, *values))
                 else:
-                    line(f" -1{nid:10d}" + "".join(f"{v:12.5E}" for v in values))
+                    line(f" -1{nid:10d}" + "".join(f"{v:12.5E}" for v in values[:6]))
+                    for start in range(6, len(values), 6):
+                        line(" -2" + " " * 10 + "".join(f"{v:12.5E}" for v in values[start:start + 6]))
             if not binary:
                 line(" -3")
         line("  9999")
 
 
 class DynamicResultsTest(unittest.TestCase):
+    def test_wrapped_ascii_sdv_results_match_binary(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "results.frd"
+            reader = FrdReader()
+            make_frd(path, binary=True)
+            reader.read(str(path))
+            expected = reader.values
+
+            make_frd(path, binary=False, include_ascii_sdvs=True)
+            reader.read(str(path))
+            self.assertEqual(reader.values, expected)
+
+    def test_missing_ascii_result_continuation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "results.frd"
+            make_frd(path, binary=False, include_modes=False, include_ascii_sdvs=True)
+            lines = path.read_bytes().splitlines(keepends=True)
+            # Remove the last continuation for the first node, leaving the next -1 record.
+            continuations = [i for i, line in enumerate(lines) if line.startswith(b" -2" + b" " * 10)]
+            del lines[continuations[2]]
+            path.write_bytes(b"".join(lines))
+            with self.assertRaisesRegex(RuntimeError, "Expected FRD nodal result record -2"):
+                FrdReader().read(str(path))
+
     def test_static_and_multiple_modes_ascii_and_binary(self):
         for binary in (False, True):
             with self.subTest(binary=binary), tempfile.TemporaryDirectory() as directory:
