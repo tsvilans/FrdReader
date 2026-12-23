@@ -21,4 +21,5 @@ target_link_libraries(pyfrd PRIVATE pybind11::headers)
 
 target_compile_definitions(pyfrd PRIVATE VERSION_INFO=${PROJECT_VERSION})
 
-install(TARGETS pyfrd DESTINATION .)
+install(TARGETS pyfrd DESTINATION pyfrd)
+install(FILES pyfrd/__init__.py pyfrd/frd_to_vtk.py DESTINATION pyfrd)

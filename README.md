@@ -65,3 +65,32 @@ python -m unittest discover -s tests -v
 
 These tests cover static and multiple modal datasets, ASCII and binary input,
 mode frequencies, displacement-only results, sparse node IDs, and reader reuse.
+
+## Export to VTK for ParaView
+
+From the repository root, install the exporter dependencies with Python 3.9 or later.
+
+```bash
+python -m pip install './pyfrd[vtk]'
+python -m pyfrd.frd_to_vtk results.frd vtk_out
+```
+
+Open `vtk_out/results.pvd` in ParaView. It collects one `.vtu` file per FRD
+result step, including static results and eigenmodes. The slider follows FRD
+result-step IDs. Modal files carry the mode number and frequency as field data.
+The accompanying `results_datasets.json` lists the exported arrays and source metadata.
+
+Use `--step` to select result steps, `--raw-sdvs` to retain the original state
+variables, or `--sdv-field` to group UMAT state variables into named scalar,
+vector, or tensor arrays. The SDV indices and component order come from your UMAT.
+
+```bash
+python -m pyfrd.frd_to_vtk results.frd vtk_out \
+    --sdv-field density SDV13 \
+    --sdv-field material_axis SDV14:SDV16
+python -m pyfrd.frd_to_vtk --help
+```
+
+To export results from an existing `FrdReader` instance in Python, use
+`pyfrd.frd_to_vtk.export(reader, "vtk_out", "results")`. It returns the path to
+the `.pvd` collection.
