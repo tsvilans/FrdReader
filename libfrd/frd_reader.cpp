@@ -1,5 +1,6 @@
 #include "frd_reader.h"
 #include <stdexcept>
+#include <utility>
 
 int frd_reader::get_line(char* ptr, char* end) {
     int line_length = 0;
@@ -226,7 +227,7 @@ void frd_reader::read(const char* frd_path) {
             }
 
             for (int i = 0; i < numComponents; ++i) {
-                mValues[nStep][name][componentNames[i]] = values[i];
+                mValues[nStep][name][componentNames[i]] = std::move(values[i]);
             }
         } else {
             std::cout << "Unrecognized code encountered: '" << code << "'" << std::endl;
