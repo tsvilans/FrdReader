@@ -12,8 +12,28 @@ import xml.etree.ElementTree as ET
 from test_dynamic_results import make_frd
 
 
+class PackageImportTest(unittest.TestCase):
+    def test_import_lists_exporter_without_loading_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            subprocess.run(
+                [
+                    sys.executable, "-c",
+                    "import sys, pyfrd; "
+                    "assert 'frd_to_vtk' in dir(pyfrd); "
+                    "assert 'pyfrd.frd_to_vtk' not in sys.modules",
+                ],
+                cwd=directory,
+                check=True,
+            )
+
+
 @unittest.skipUnless(importlib.util.find_spec("vtkmodules"), "requires the pyfrd[vtk] extra")
 class VtkExportTest(unittest.TestCase):
+    def test_exporter_is_available_after_importing_pyfrd(self):
+        import pyfrd
+
+        self.assertTrue(callable(pyfrd.frd_to_vtk.export))
+
     def test_cli_exports_static_sdvs_and_modal_metadata(self):
         from vtkmodules.vtkIOXML import vtkXMLUnstructuredGridReader
 
@@ -23,11 +43,13 @@ class VtkExportTest(unittest.TestCase):
             make_frd(path, binary=True)
             subprocess.run(
                 [
-                    sys.executable, "-m", "pyfrd.frd_to_vtk", str(path), str(out),
+                    sys.executable, "-W", "error::RuntimeWarning",
+                    "-m", "pyfrd.frd_to_vtk", str(path), str(out),
                     "--workers", "2", "--sdv-field", "density", "SDV13",
                     "--sdv-field", "material_axis", "SDV14:SDV16",
                     "--sdv-field", "stress_local", "stress", "SDV1:SDV6",
                 ],
+                cwd=directory,
                 check=True,
                 capture_output=True,
                 text=True,

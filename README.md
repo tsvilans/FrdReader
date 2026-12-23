@@ -91,6 +91,13 @@ python -m pyfrd.frd_to_vtk results.frd vtk_out \
 python -m pyfrd.frd_to_vtk --help
 ```
 
-To export results from an existing `FrdReader` instance in Python, use
-`pyfrd.frd_to_vtk.export(reader, "vtk_out", "results")`. It returns the path to
-the `.pvd` collection.
+After installation, you can import `pyfrd` from any directory and export
+results from an existing `FrdReader` instance.
+
+```python
+import pyfrd
+
+pvd_path = pyfrd.frd_to_vtk.export(reader, "vtk_out", "results")
+```
+
+NumPy and VTK load when you access `pyfrd.frd_to_vtk`.
