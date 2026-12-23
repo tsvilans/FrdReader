@@ -4,32 +4,58 @@ Includes .NET/CLI and Python wrappers.
 
 ![Results of a laminated beam.](img/frd_reader_01.png)
 
-## Installation
+## Install pyfrd
 
-- Clone the repository.
+Clone the repository and activate the Conda environment or virtual environment
+where you want to use `pyfrd`. For example, run `conda activate ctanalysis`.
 
-For `libfrd`, in the repository directory:
+From the repository root, build and install `pyfrd` with NumPy and VTK.
+
+```text
+python -m pip install ./pyfrd
 ```
-mkdir build
-cd build
-cmake ..
-cmake --build . --config Release
+
+With uv, use `uv pip install ./pyfrd`. For a reader-only install in a fresh
+environment, add `--no-deps` to skip NumPy and VTK.
+
+Building from source requires CMake and a C++ toolchain. Use GCC or Clang on
+Linux, Xcode Command Line Tools on macOS, or Visual Studio Build Tools with
+C++ support on Windows. Use Python 3.9 or later.
+
+### Install a built wheel
+
+If you want to build a wheel for later installation, run:
+
+```text
+python -m pip wheel --no-deps --wheel-dir build/wheels ./pyfrd
 ```
 
-For the `FrdReader` .NET assembly:
-- Build the project in the `FrdReader` subdirectory.
+In the target environment, install the wheel using its actual filename.
 
-For `pyfrd`:
-- In the `pyfrd` subdirectory, run `pip install .`
+```text
+python -m pip install "build/wheels/YOUR_WHEEL.whl"
+```
 
-This will build and install `pyfrd` and its dependencies using the `scikit-build-core` build system.
+Use the same wheel path with `uv pip install` if you prefer uv. If you rebuild a
+wheel at the same version and its dependencies are already installed, add
+`--force-reinstall --no-deps` to the pip command to replace just `pyfrd`.
 
-## Dependencies
-- CMake v3.15 or higher
+Verify the import from any directory.
 
-Additionally, for `pyfrd`:
-- Python
-- sci-kit-build (`pip install scikit-build`)
+```text
+python -c "import pyfrd; print(pyfrd.__file__)"
+```
+
+### Native library and .NET assembly
+
+Build `libfrd` from the repository root with CMake and pybind11 available.
+
+```text
+cmake -S . -B build
+cmake --build build --config Release
+```
+
+For the .NET assembly, build the project in the `FrdReader` subdirectory.
 
 ## Dynamic results
 
@@ -68,10 +94,9 @@ mode frequencies, displacement-only results, sparse node IDs, and reader reuse.
 
 ## Export to VTK for ParaView
 
-From the repository root, install the exporter dependencies with Python 3.9 or later.
+After installation, run the exporter from any directory.
 
 ```bash
-python -m pip install './pyfrd[vtk]'
 python -m pyfrd.frd_to_vtk results.frd vtk_out
 ```
 

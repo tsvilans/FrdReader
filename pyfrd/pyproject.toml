@@ -5,9 +5,8 @@ build-backend = "scikit_build_core.build"
 [project]
 name = "pyfrd"
 version = "0.0.1"
-
-[project.optional-dependencies]
-vtk = ["numpy", "vtk>=9"]
+requires-python = ">=3.9"
+dependencies = ["numpy", "vtk>=9"]
 
 [tool.scikit-build]
 wheel.packages = []

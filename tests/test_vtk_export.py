@@ -1,4 +1,4 @@
-"""Integration test for the optional ParaView exporter."""
+"""Integration tests for the ParaView exporter."""
 
 import importlib.util
 import json
@@ -27,7 +27,7 @@ class PackageImportTest(unittest.TestCase):
             )
 
 
-@unittest.skipUnless(importlib.util.find_spec("vtkmodules"), "requires the pyfrd[vtk] extra")
+@unittest.skipUnless(importlib.util.find_spec("vtkmodules"), "requires VTK")
 class VtkExportTest(unittest.TestCase):
     def test_exporter_is_available_after_importing_pyfrd(self):
         import pyfrd
