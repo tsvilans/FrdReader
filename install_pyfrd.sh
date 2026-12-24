@@ -12,8 +12,8 @@ mkdir -p "$PACKAGE_DIR/pyfrd"
 LIBFILE=$(find "$BUILD_DIR" -name "*.so")
 cp "$LIBFILE" "$PACKAGE_DIR/pyfrd/"
 
-# Create an empty __init__.py file and add necessary imports
-echo 'from .pyfrd import FrdReader, test' > "$PACKAGE_DIR/pyfrd/__init__.py"
+# Copy the Python package modules alongside the compiled reader
+cp pyfrd/pyfrd/{__init__,frd_to_vtk}.py "$PACKAGE_DIR/pyfrd/"
 
 # Create pyproject.toml (modern packaging)
 cat <<EOL > "$PACKAGE_DIR/pyproject.toml"
@@ -29,6 +29,9 @@ authors = [{ name = "T. Svilans & J. Huber" }]
 readme = "README.md"
 requires-python = ">=3.7"
 dependencies = []
+
+[project.optional-dependencies]
+vtk = ["numpy", "vtk>=9"]
 
 [tool.setuptools]
 packages = ["pyfrd"]
